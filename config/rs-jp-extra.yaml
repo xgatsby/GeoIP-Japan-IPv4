@@ -1,0 +1,49 @@
+# rs-jp-extra - Kelompok IP Jepang Tambahan
+# File ini mendefinisikan subnet IP Jepang yang perlu ditambahkan secara manual
+# ke kelompok IP Jepang, namun tidak berasal dari sumber geolokasi utama.
+
+version: "1.0"
+
+# Daftar subnet tambahan untuk Jepang
+subnets:
+  - cidr: "161.202.140.0/24"
+    description: "IBM Cloud Tokyo (161.202.140.75)"
+    added_date: "2026-12-25"
+    source: "manual-addition"
+    validation_status: "pass"
+    notes: "IP IBM Cloud Tokyo yang perlu dikenali sebagai IP Jepang"
+
+# Integrasi dengan sing-box hysteria.json:
+# 1. Tambahkan rule-set inline di bagian "rule_set":
+#    {
+#        "type": "inline",
+#        "tag": "rs-jp-extra",
+#        "rules": [
+#            {
+#                "ip_cidr": [
+#                    "161.202.140.0/24"
+#                ]
+#            }
+#        ]
+#    }
+#
+# 2. Update rule blocking UDP :30190 untuk mengecualikan rs-jp-extra:
+#    Lihat docs/rs-jp-extra.md untuk contoh lengkap
+
+# Blocking Rule: UDP :30190 (Eksperimen Tahap 1)
+# Tujuan: Memblokir probe UDP port 30190 yang keluar dari Jepang ke IP non-Jepang
+# Logika: Tolak paket UDP :30190 jika tujuan BUKAN dalam (geoip-jp-xgatsby || rs-jp-extra)
+blocking_rule:
+  enabled: true
+  protocol: "udp"
+  port: 30190
+  allow_destinations:
+    - "geoip-jp-xgatsby"
+    - "rs-jp-extra"
+  action: "reject"
+  method: "drop"
+  experiment_phase: 1
+  notes: |
+    Eksperimen Tahap 1 untuk mencegah probe UDP port 30190 dari Jepang
+    ke server di luar Jepang, sambil tetap mengizinkan komunikasi
+    antar-server Jepang (termasuk IBM Cloud Tokyo).
