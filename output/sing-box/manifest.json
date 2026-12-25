@@ -1,0 +1,24 @@
+{
+  "name": "geoip-jp-ipv4",
+  "version": "v1.0.1",
+  "generated_at": "2026-12-25T14:28:09.747252Z",
+  "target_country": "JP",
+  "ip_version": "ipv4",
+  "prefix_count": 12626,
+  "total_ipv4_addresses": 199410238,
+  "json_file": "geoip-jp-ipv4.json",
+  "json_sha256": "375d116080d084fdff64d03f63579635e9b3bb916f78e233fc51ce620aa84fe0",
+  "srs_file": "geoip-jp-ipv4.srs",
+  "srs_sha256": "2e92f3137bbdf4be987cc720cc67cafa8702dace44be41623041359f84c59b27",
+  "srs_compile_status": "compiled",
+  "srs_compile_message": "compiled with official sing-box CLI",
+  "sing_box_version": "sing-box version 1.14.9",
+  "ruleset_version": 1,
+  "source_checksums": {},
+  "policy_summary": {
+    "exclude_special_use_ipv4": true,
+    "include_conflict": false,
+    "include_corroborated": true,
+    "include_single_source": true
+  }
+}
