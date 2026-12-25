@@ -4,14 +4,107 @@
 
 version: "1.0"
 
-# Daftar subnet tambahan untuk Jepang
-subnets:
+# CRITICAL: IP ranges that are confirmed to host Japan game servers
+# These MUST be included to prevent self-blocking
+critical_subnets:
   - cidr: "161.202.140.0/24"
-    description: "IBM Cloud Tokyo (161.202.140.75)"
+    description: "IBM Cloud Tokyo (161.202.140.75) - Game server confirmed"
     added_date: "2026-12-25"
-    source: "manual-addition"
+    source: "manual-verified-from-log"
     validation_status: "pass"
-    notes: "IP IBM Cloud Tokyo yang perlu dikenali sebagai IP Jepang"
+    priority: "critical"
+    notes: "Missing from geoip-jp-xgatsby, causes self-blocking on UDP :30190"
+
+# Cloud Provider Ranges - Tokyo/Osaka Datacenters
+# Full list: d:\GeoIP Japan IPv4\cloud-providers-japan-prioritized.csv (460 prefixes)
+#
+# Top Priority Ranges (Most Likely to Host Game Servers):
+# - AWS ap-northeast-1 (Tokyo): 617 total ranges
+# - Google Cloud asia-northeast1/2 (Tokyo/Osaka): 104 ranges  
+# - Oracle Cloud ap-tokyo-1/ap-osaka-1: 59 ranges
+# - Microsoft Azure JapanEast/JapanWest: (covered by main geoip sources)
+#
+# Implementation Strategy:
+# Option 1: Add all 460 ranges to inline rule-set (heavyweight but complete)
+# Option 2: Create separate .srs file and load as remote rule-set (recommended)
+# Option 3: Add only /16 ranges (lightweight, may miss some servers)
+
+# Recommended: Top 20 Most Used Ranges
+top_ranges:
+  # AWS Tokyo (ap-northeast-1) - Major Ranges
+  - cidr: "43.206.0.0/15"
+    provider: "AWS"
+    region: "ap-northeast-1"
+    notes: "Large AWS Tokyo block"
+    
+  - cidr: "52.192.0.0/15"
+    provider: "AWS"
+    region: "ap-northeast-1"
+    notes: "AWS Tokyo compute"
+    
+  - cidr: "54.248.0.0/15"
+    provider: "AWS"
+    region: "ap-northeast-1"
+    notes: "AWS Tokyo EC2"
+    
+  - cidr: "35.72.0.0/13"
+    provider: "AWS"
+    region: "ap-northeast-1"
+    notes: "AWS Tokyo infrastructure"
+    
+  # Google Cloud Tokyo (asia-northeast1) - Major Ranges
+  - cidr: "34.84.0.0/16"
+    provider: "Google Cloud"
+    region: "asia-northeast1"
+    notes: "GCP Tokyo main"
+    
+  - cidr: "34.146.0.0/16"
+    provider: "Google Cloud"
+    region: "asia-northeast1"
+    notes: "GCP Tokyo compute"
+    
+  - cidr: "35.200.0.0/17"
+    provider: "Google Cloud"
+    region: "asia-northeast1"
+    notes: "GCP Tokyo"
+    
+  - cidr: "35.213.0.0/17"
+    provider: "Google Cloud"
+    region: "asia-northeast1"
+    notes: "GCP Tokyo"
+    
+  # Google Cloud Osaka (asia-northeast2)
+  - cidr: "34.97.0.0/16"
+    provider: "Google Cloud"
+    region: "asia-northeast2"
+    notes: "GCP Osaka"
+    
+  - cidr: "35.217.128.0/17"
+    provider: "Google Cloud"
+    region: "asia-northeast2"
+    notes: "GCP Osaka"
+    
+  # Oracle Cloud Tokyo (ap-tokyo-1)
+  - cidr: "129.213.0.0/17"
+    provider: "Oracle Cloud"
+    region: "ap-tokyo-1"
+    notes: "Oracle Tokyo"
+    
+  - cidr: "138.2.0.0/17"
+    provider: "Oracle Cloud"
+    region: "ap-tokyo-1"
+    notes: "Oracle Tokyo"
+    
+  # Oracle Cloud Osaka (ap-osaka-1)
+  - cidr: "129.225.128.0/17"
+    provider: "Oracle Cloud"
+    region: "ap-osaka-1"
+    notes: "Oracle Osaka"
+    
+  - cidr: "138.2.32.0/19"
+    provider: "Oracle Cloud"
+    region: "ap-osaka-1"
+    notes: "Oracle Osaka"
 
 # Integrasi dengan sing-box hysteria.json:
 # 1. Tambahkan rule-set inline di bagian "rule_set":
@@ -46,4 +139,4 @@ blocking_rule:
   notes: |
     Eksperimen Tahap 1 untuk mencegah probe UDP port 30190 dari Jepang
     ke server di luar Jepang, sambil tetap mengizinkan komunikasi
-    antar-server Jepang (termasuk IBM Cloud Tokyo).
+    antar-server Jepang (termasuk IBM Cloud Tokyo dan cloud providers lainnya).

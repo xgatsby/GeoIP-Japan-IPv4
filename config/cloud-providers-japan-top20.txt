@@ -1,0 +1,35 @@
+# Top 20 Cloud Provider Ranges - Japan (Tokyo & Osaka)
+# These are the most common IP ranges used by game servers in Japan
+# Source: AWS, Google Cloud, Oracle Cloud official IP lists
+# Last Updated: 2026-12-25
+
+# CRITICAL: IBM Cloud Tokyo (Verified game server IP)
+161.202.140.0/24
+
+# AWS Tokyo (ap-northeast-1) - Major Ranges
+43.206.0.0/15
+52.192.0.0/15
+54.248.0.0/15
+35.72.0.0/13
+18.176.0.0/13
+13.112.0.0/14
+13.230.0.0/15
+
+# Google Cloud Tokyo (asia-northeast1)
+34.84.0.0/16
+34.146.0.0/16
+35.200.0.0/17
+35.213.0.0/17
+104.198.80.0/20
+
+# Google Cloud Osaka (asia-northeast2)
+34.97.0.0/16
+35.217.128.0/17
+
+# Oracle Cloud Tokyo (ap-tokyo-1)
+129.213.0.0/17
+138.2.0.0/17
+
+# Oracle Cloud Osaka (ap-osaka-1)
+129.225.128.0/17
+138.2.32.0/19
