@@ -1,0 +1,30 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "severity": "blocker",
+      "title": "Output files not renamed to match new configuration",
+      "location": "output/sing-box/",
+      "files": [
+        "output/sing-box/geoip-jp-ipv4.json",
+        "output/sing-box/geoip-jp-ipv4.srs",
+        "output/sing-box/manifest.json"
+      ],
+      "evidence": "config/validation.yaml:81 declares ruleset_name: 'geoip-jp' but actual files remain geoip-jp-ipv4.json and geoip-jp-ipv4.srs. manifest.json shows \"name\": \"geoip-jp-ipv4\" instead of \"geoip-jp\".",
+      "consequence": "Users expecting geoip-jp.srs will not find it. GitHub release URLs and CI/CD pipelines referencing the new filename will fail.",
+      "correction": "Run 'go run ./cmd/geoip-jp build --release-version v1.0.2' to regenerate output files with correct names. Delete old geoip-jp-ipv4.* files. Commit the new output."
+    },
+    {
+      "severity": "blocker",
+      "title": "Master CSV file not renamed",
+      "location": "data/master/",
+      "files": [
+        "data/master/geoip-jp-ipv4-master.csv"
+      ],
+      "evidence": "File data/master/geoip-jp-ipv4-master.csv exists but data/master/geoip-jp-master.csv does not exist. Code in reconcile.go:363 correctly uses vcfg.Release.RuleSetName but build was not re-run.",
+      "consequence": "The 'geoip-jp compile' command defaults to loading data/master/geoip-jp-master.csv (main.go:290) and will fail with file not found error.",
+      "correction": "Full build pipeline will generate correctly-named master CSV. Optionally delete old geoip-jp-ipv4-master.csv after verification."
+    }
+  ],
+  "reviewDoc": "d:\\GeoIP Japan IPv4\\.agents\\review.md"
+}
