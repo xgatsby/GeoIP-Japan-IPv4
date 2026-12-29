@@ -1,53 +1,44 @@
-# Binaries and build artifacts
-*.exe
-*.exe~
-*.dll
-*.so
-*.dylib
-*.test
-*.out
+# Agent and config folders
+.agents/
+.kiro/
+.qodo/
+vless-config/
+docs/
+
+# Data folders
+data/
+
+# Binaries and executables
 bin/
-dist/
+*.exe
 
 # Logs
-logs/*.log
-logs/*.jsonl
+logs/
+*.log
 
-# Local raw and intermediate datasets (keep folder structure via .gitkeep)
-data/inbox/unclassified/*
-!data/inbox/unclassified/.gitkeep
-data/quarantine/unknown-format/*
-!data/quarantine/unknown-format/.gitkeep
-data/quarantine/insufficient-metadata/*
-!data/quarantine/insufficient-metadata/.gitkeep
-data/quarantine/needs-review/*
-!data/quarantine/needs-review/.gitkeep
-data/raw/**/*
-!data/raw/**/
-!data/raw/**/.gitkeep
-data/staging/**/*
-!data/staging/**/
-!data/staging/**/.gitkeep
-data/normalized/*
-!data/normalized/.gitkeep
-data/reconciled/*
-!data/reconciled/.gitkeep
-data/master/*
-!data/master/.gitkeep
-data/reports/**/*
-!data/reports/**/
-!data/reports/**/.gitkeep
+# Markdown files (except README.md)
+*.md
+!README.md
 
-# Generated rule-set artifacts (publish .srs only; ignore .json)
-output/sing-box/*.json
-!output/sing-box/*.srs
+# Batch files
+*.bat
 
-# Go workspace / IDE / OS
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
+# CSV files
+*.csv
 
+# Temporary and decompiled files
+*-decompiled.json
+*-verify.json
+*.backup
 
-# Hysteria2 config (berisi data rahasia, jangan di-push)
-/hy2-config/
+# Output folder - ignore everything except specific files
+output/sing-box/*
+!output/sing-box/.gitkeep
+!output/sing-box/geoip-jp.srs
+!output/sing-box/geosite-jp.srs
+
+# Config
+config/
+
+# Git keep output directory structure
+!output/sing-box/
