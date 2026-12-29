@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/models"
 	"github.com/oschwald/maxminddb-golang"
 )
 

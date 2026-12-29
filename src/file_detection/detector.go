@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/models"
 )
 
 var (

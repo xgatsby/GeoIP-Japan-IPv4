@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"geoip-japan-ipv4/src/compiler"
-	"geoip-japan-ipv4/src/config"
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/compiler"
+	"geoip-japan/src/config"
+	"geoip-japan/src/models"
 )
 
 func TestSingBoxCompileJSONAndDeterminism(t *testing.T) {
@@ -34,8 +34,8 @@ func TestSingBoxCompileJSONAndDeterminism(t *testing.T) {
 	if m1.PrefixCount != 1 { // 1.0.16.0/24 + 1.0.17.0/24 merge into 1.0.16.0/23; conflict & US excluded
 		t.Fatalf("expected 1 merged prefix (1.0.16.0/23), got %d", m1.PrefixCount)
 	}
-	if m1.TotalIPv4Address != 512 {
-		t.Fatalf("expected 512 IPv4 addresses, got %d", m1.TotalIPv4Address)
+	if m1.TotalIPv4Addresses != 512 {
+		t.Fatalf("expected 512 IPv4 addresses, got %d", m1.TotalIPv4Addresses)
 	}
 	if m1.SRSCompileStatus != "skipped" {
 		t.Fatalf("expected srs_compile_status=skipped, got %q", m1.SRSCompileStatus)

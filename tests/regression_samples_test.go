@@ -9,12 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/models"
+
 	"gopkg.in/yaml.v3"
 )
 
 type sampleIPFile struct {
-	Version string         `yaml:"version"`
+	Version string          `yaml:"version"`
 	Samples []sampleIPEntry `yaml:"samples"`
 }
 
@@ -95,7 +96,7 @@ func TestSampleIPsAgainstJSONRuleSet(t *testing.T) {
 func TestSampleIPsAgainstBinarySRS(t *testing.T) {
 	samples := loadSampleIPs(t)
 
-	srsPath := filepath.Join("..", "output", "sing-box", "geoip-jp-ipv4.srs")
+	srsPath := filepath.Join("..", "output", "sing-box", "geoip-jp.srs")
 	if _, err := os.Stat(srsPath); err != nil {
 		t.Skipf("no compiled SRS at %s yet: %v", srsPath, err)
 	}

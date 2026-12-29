@@ -11,7 +11,8 @@ import (
 	"strconv"
 	"strings"
 
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/models"
+
 	"go4.org/netipx"
 )
 
@@ -19,6 +20,7 @@ import (
 type Stats struct {
 	TotalInput        int
 	IPv4Accepted      int
+	IPv6Accepted      int
 	IPv6Filtered      int
 	SpecialUseSkipped int
 	PrefixLenSkipped  int
@@ -44,6 +46,22 @@ var specialUseIPv4 = mustParsePrefixes([]string{
 	"240.0.0.0/4",     // Reserved for Future Use / Broadcast
 })
 
+// Special-use IPv6 ranges (RFC 4291 / RFC 6890) yang tidak boleh masuk database GeoIP publik.
+var specialUseIPv6 = mustParsePrefixes([]string{
+	"::/128",        // Unspecified
+	"::1/128",       // Loopback
+	"::ffff:0:0/96", // IPv4-mapped
+	"64:ff9b::/96",  // IPv4-IPv6 translation
+	"100::/64",      // Discard prefix
+	"2001::/32",     // TEREDO
+	"2001:10::/28",  // Deprecated ORCHID
+	"2001:20::/28",  // ORCHIDv2
+	"2001:db8::/32", // Documentation
+	"fc00::/7",      // Unique Local (ULA)
+	"fe80::/10",     // Link-Local
+	"ff00::/8",      // Multicast
+})
+
 func mustParsePrefixes(raw []string) []netip.Prefix {
 	out := make([]netip.Prefix, 0, len(raw))
 	for _, s := range raw {
@@ -66,8 +84,22 @@ func IsSpecialUseIPv4(p netip.Prefix) bool {
 	return false
 }
 
+// IsSpecialUseIPv6 memeriksa apakah sebuah prefix IPv6 tumpang tindih dengan blok private/reserved.
+func IsSpecialUseIPv6(p netip.Prefix) bool {
+	p = p.Masked()
+	if !p.Addr().Is6() {
+		return false
+	}
+	for _, sp := range specialUseIPv6 {
+		if p.Overlaps(sp) {
+			return true
+		}
+	}
+	return false
+}
+
 // NormalizeRecords mengonversi seluruh RawRecord (CIDR, rentang IP dotted/integer, atau start+count)
-// menjadi NormalizedRecord IPv4 CIDR kanonik yang telah difilter, divalidasi, dan dideduplikasi.
+// menjadi NormalizedRecord IPv4 dan IPv6 CIDR kanonik yang telah difilter, divalidasi, dan dideduplikasi.
 func NormalizeRecords(raw []models.RawRecord, policy models.ReconciliationPolicy) ([]models.NormalizedRecord, Stats) {
 	var stats Stats
 	stats.TotalInput = len(raw)
@@ -82,11 +114,7 @@ func NormalizeRecords(raw []models.RawRecord, policy models.ReconciliationPolicy
 	out := make([]models.NormalizedRecord, 0, len(raw))
 
 	for _, r := range raw {
-		prefixes, isV6, err := rawToPrefixes(r)
-		if isV6 {
-			stats.IPv6Filtered++
-			continue
-		}
+		prefixes, _, err := rawToPrefixes(r)
 		if err != nil || len(prefixes) == 0 {
 			stats.InvalidSkipped++
 			continue
@@ -95,21 +123,40 @@ func NormalizeRecords(raw []models.RawRecord, policy models.ReconciliationPolicy
 		cc := strings.ToUpper(strings.TrimSpace(r.CountryCode))
 		for _, pfx := range prefixes {
 			pfx = pfx.Masked()
-			if !pfx.Addr().Is4() {
-				stats.IPv6Filtered++
-				continue
+			isIPv6 := pfx.Addr().Is6()
+
+			// Apply special-use filtering
+			if isIPv6 {
+				if policy.ExcludeSpecialUseIPv6 && IsSpecialUseIPv6(pfx) {
+					stats.SpecialUseSkipped++
+					continue
+				}
+			} else {
+				if policy.ExcludeSpecialUseIPv4 && IsSpecialUseIPv4(pfx) {
+					stats.SpecialUseSkipped++
+					continue
+				}
 			}
-			if policy.ExcludeSpecialUseIPv4 && IsSpecialUseIPv4(pfx) {
-				stats.SpecialUseSkipped++
-				continue
-			}
-			if policy.MinPrefixLen > 0 && pfx.Bits() < policy.MinPrefixLen {
-				stats.PrefixLenSkipped++
-				continue
-			}
-			if policy.MaxPrefixLen > 0 && pfx.Bits() > policy.MaxPrefixLen {
-				stats.PrefixLenSkipped++
-				continue
+
+			// Apply prefix length filtering
+			if isIPv6 {
+				if policy.MinPrefixLenV6 > 0 && pfx.Bits() < policy.MinPrefixLenV6 {
+					stats.PrefixLenSkipped++
+					continue
+				}
+				if policy.MaxPrefixLenV6 > 0 && pfx.Bits() > policy.MaxPrefixLenV6 {
+					stats.PrefixLenSkipped++
+					continue
+				}
+			} else {
+				if policy.MinPrefixLen > 0 && pfx.Bits() < policy.MinPrefixLen {
+					stats.PrefixLenSkipped++
+					continue
+				}
+				if policy.MaxPrefixLen > 0 && pfx.Bits() > policy.MaxPrefixLen {
+					stats.PrefixLenSkipped++
+					continue
+				}
 			}
 
 			key := dedupKey{
@@ -133,7 +180,12 @@ func NormalizeRecords(raw []models.RawRecord, policy models.ReconciliationPolicy
 				ASN:         r.ASN,
 				DatasetDate: r.DatasetDate,
 			})
-			stats.IPv4Accepted++
+
+			if isIPv6 {
+				stats.IPv6Accepted++
+			} else {
+				stats.IPv4Accepted++
+			}
 		}
 	}
 
@@ -148,7 +200,7 @@ func NormalizeRecords(raw []models.RawRecord, policy models.ReconciliationPolicy
 	return out, stats
 }
 
-// MergePrefixes menggabungkan prefix IPv4 yang tumpang tindih atau bersebelahan
+// MergePrefixes menggabungkan prefix IPv4 dan IPv6 yang tumpang tindih atau bersebelahan
 // menjadi himpunan CIDR minimal dan deterministik menggunakan go4.org/netipx.
 func MergePrefixes(prefixes []string) ([]string, error) {
 	var b netipx.IPSetBuilder
@@ -156,9 +208,6 @@ func MergePrefixes(prefixes []string) ([]string, error) {
 		p, err := netip.ParsePrefix(strings.TrimSpace(s))
 		if err != nil {
 			return nil, fmt.Errorf("invalid prefix %q: %w", s, err)
-		}
-		if !p.Addr().Is4() {
-			return nil, fmt.Errorf("non-IPv4 prefix rejected: %q", s)
 		}
 		b.AddPrefix(p.Masked())
 	}
@@ -208,10 +257,8 @@ func rawToPrefixes(r models.RawRecord) ([]netip.Prefix, bool, error) {
 		if p.Addr().Is4In6() {
 			p = netip.PrefixFrom(p.Addr().Unmap(), p.Bits()-96)
 		}
-		if !p.Addr().Is4() {
-			return nil, true, nil
-		}
-		return []netip.Prefix{p.Masked()}, false, nil
+		isV6 := p.Addr().Is6()
+		return []netip.Prefix{p.Masked()}, isV6, nil
 	}
 
 	if r.StartIP != "" && r.IPCount > 0 {

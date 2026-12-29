@@ -14,15 +14,15 @@ import (
 	"strings"
 	"time"
 
-	"geoip-japan-ipv4/src/compiler"
-	"geoip-japan-ipv4/src/config"
-	"geoip-japan-ipv4/src/file_detection"
-	"geoip-japan-ipv4/src/ingestion"
-	"geoip-japan-ipv4/src/models"
-	"geoip-japan-ipv4/src/normalization"
-	"geoip-japan-ipv4/src/parsers"
-	"geoip-japan-ipv4/src/reconciliation"
-	"geoip-japan-ipv4/src/validation"
+	"geoip-japan/src/compiler"
+	"geoip-japan/src/config"
+	"geoip-japan/src/file_detection"
+	"geoip-japan/src/ingestion"
+	"geoip-japan/src/models"
+	"geoip-japan/src/normalization"
+	"geoip-japan/src/parsers"
+	"geoip-japan/src/reconciliation"
+	"geoip-japan/src/validation"
 )
 
 const (
@@ -67,7 +67,7 @@ func main() {
 }
 
 func printUsage() {
-	fmt.Println(`GeoIP Japan IPv4 — Pipeline CLI (Go)
+	fmt.Println(`GeoIP Japan IPv4+IPv6 — Pipeline CLI (Go)
 
 Usage:
   geoip-jp <command> [flags]
@@ -291,12 +291,13 @@ func cmdBuild(args []string) error {
 				Decision:       rep.Decision,
 				TotalParsed:    stats.TotalInput,
 				IPv4Accepted:   stats.IPv4Accepted,
+				IPv6Accepted:   stats.IPv6Accepted,
 				IPv6Filtered:   stats.IPv6Filtered,
 				InvalidSkipped: stats.InvalidSkipped,
 				DatasetDate:    rep.Inspection.DatasetBuildDate,
 			})
-			logger.Printf("  [OK:%s] %s (%s): parsed=%d ipv4=%d ipv6_filtered=%d dup_removed=%d",
-				rep.Decision, filepath.Base(path), src.ID, stats.TotalInput, stats.IPv4Accepted, stats.IPv6Filtered, stats.DuplicatesRemoved)
+			logger.Printf("  [OK:%s] %s (%s): parsed=%d ipv4=%d ipv6=%d dup_removed=%d",
+				rep.Decision, filepath.Base(path), src.ID, stats.TotalInput, stats.IPv4Accepted, stats.IPv6Accepted, stats.DuplicatesRemoved)
 		}
 	}
 
@@ -324,9 +325,9 @@ func cmdBuild(args []string) error {
 	if err != nil {
 		return err
 	}
-	logger.Printf("sing-box output: %s (prefixes=%d ipv4=%d json_sha256=%s srs_status=%s)",
+	logger.Printf("sing-box output: %s (prefixes=%d ipv4_prefixes=%d ipv6_prefixes=%d json_sha256=%s srs_status=%s)",
 		filepath.Join(vc.Paths.OutputSingBoxDir, manifest.JSONFile),
-		manifest.PrefixCount, manifest.TotalIPv4Address, shortHash(manifest.JSONSHA256), manifest.SRSCompileStatus)
+		manifest.PrefixCount, manifest.IPv4PrefixCount, manifest.IPv6PrefixCount, shortHash(manifest.JSONSHA256), manifest.SRSCompileStatus)
 	if manifest.SRSCompileMessage != "" {
 		logger.Printf("srs notice: %s", manifest.SRSCompileMessage)
 	}
@@ -380,7 +381,7 @@ func cmdStatus(args []string) error {
 		return err
 	}
 
-	fmt.Printf("GeoIP Japan IPv4 — Status\n")
+	fmt.Printf("GeoIP Japan IPv4+IPv6 — Status\n")
 	fmt.Printf("Target country : %s\n", vc.TargetCountry)
 	fmt.Printf("Rule-set name  : %s (sing-box JSON v%d)\n\n", vc.Release.RuleSetName, vc.Release.SingBoxRuleSetVersion)
 

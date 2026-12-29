@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"geoip-japan-ipv4/src/ingestion"
-	"geoip-japan-ipv4/src/models"
-	"geoip-japan-ipv4/src/normalization"
+	"geoip-japan/src/ingestion"
+	"geoip-japan/src/models"
+	"geoip-japan/src/normalization"
 )
 
 // Compile menyaring dataset master sesuai kebijakan rilis, menghasilkan file
@@ -60,8 +60,8 @@ func Compile(
 			continue
 		}
 		p, err := netip.ParsePrefix(m.Prefix)
-		if err != nil || !p.Addr().Is4() {
-			return models.ReleaseManifest{}, fmt.Errorf("invalid or non-IPv4 prefix leaked into release: %q", m.Prefix)
+		if err != nil {
+			return models.ReleaseManifest{}, fmt.Errorf("invalid prefix in master: %q", m.Prefix)
 		}
 		candidates = append(candidates, p.Masked().String())
 	}
@@ -72,13 +72,35 @@ func Compile(
 		return models.ReleaseManifest{}, fmt.Errorf("merge release prefixes: %w", err)
 	}
 
-	var totalAddrs uint64
+	// 3. Hitung total addresses untuk IPv4 dan IPv6, pisahkan per IP version
+	var totalAddrsV4 uint64
+	var totalAddrsV6 string = "0"
+	var ipv4Count, ipv6Count int
+
 	for _, s := range merged {
 		p := netip.MustParsePrefix(s)
-		totalAddrs += uint64(1) << (32 - p.Bits())
+		if p.Addr().Is4() {
+			ipv4Count++
+			totalAddrsV4 += uint64(1) << (32 - p.Bits())
+		} else if p.Addr().Is6() {
+			ipv6Count++
+			// For IPv6, we just track prefix count due to huge numbers
+			// Could calculate for smaller prefixes, but keeping simple
+		}
 	}
 
-	// 3. Tulis file JSON sing-box headless rule-set.
+	if ipv6Count > 0 {
+		totalAddrsV6 = fmt.Sprintf("%d prefixes", ipv6Count)
+	}
+
+	ipVersion := "ipv4"
+	if ipv4Count > 0 && ipv6Count > 0 {
+		ipVersion = "dual-stack"
+	} else if ipv6Count > 0 {
+		ipVersion = "ipv6"
+	}
+
+	// 4. Tulis file JSON sing-box headless rule-set.
 	rsVersion := vcfg.Release.SingBoxRuleSetVersion
 	if rsVersion < 1 || rsVersion > 3 {
 		rsVersion = 1
@@ -110,22 +132,26 @@ func Compile(
 	}
 
 	manifest := models.ReleaseManifest{
-		Name:             vcfg.Release.RuleSetName,
-		Version:          releaseVersion,
-		GeneratedAt:      time.Now().UTC(),
-		TargetCountry:    vcfg.TargetCountry,
-		IPVersion:        "ipv4",
-		PrefixCount:      len(merged),
-		TotalIPv4Address: totalAddrs,
-		JSONFile:         jsonName,
-		JSONSHA256:       jsonHash,
-		RuleSetVersion:   rsVersion,
-		SourceChecksums:  sourceChecksums,
+		Name:               vcfg.Release.RuleSetName,
+		Version:            releaseVersion,
+		GeneratedAt:        time.Now().UTC(),
+		TargetCountry:      vcfg.TargetCountry,
+		IPVersion:          ipVersion,
+		PrefixCount:        len(merged),
+		IPv4PrefixCount:    ipv4Count,
+		IPv6PrefixCount:    ipv6Count,
+		TotalIPv4Addresses: totalAddrsV4,
+		TotalIPv6Addresses: totalAddrsV6,
+		JSONFile:           jsonName,
+		JSONSHA256:         jsonHash,
+		RuleSetVersion:     rsVersion,
+		SourceChecksums:    sourceChecksums,
 		PolicySummary: map[string]any{
 			"include_corroborated":     vcfg.Reconciliation.IncludeCorroborated,
 			"include_single_source":    vcfg.Reconciliation.IncludeSingleSource,
 			"include_conflict":         vcfg.Reconciliation.IncludeConflict,
 			"exclude_special_use_ipv4": vcfg.Reconciliation.ExcludeSpecialUseIPv4,
+			"exclude_special_use_ipv6": vcfg.Reconciliation.ExcludeSpecialUseIPv6,
 		},
 	}
 

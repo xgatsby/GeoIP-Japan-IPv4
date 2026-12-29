@@ -52,8 +52,8 @@ validation:
   require_jp_records_for_primary: true
   # Jika metadata sumber tidak lengkap atau lisensi unknown -> REVIEW
   quarantine_unknown_license: true
-  # Tolak otomatis jika file hanya berisi IPv6/domain tanpa IPv4
-  reject_non_ipv4_only_sources: true
+  # Tolak otomatis jika file hanya berisi IPv6/domain tanpa IPv4 (set false untuk dual-stack)
+  reject_non_ipv4_only_sources: false
   # Izinkan sumber dengan status license "restricted" untuk build lokal/internal
   # Set false apabila ingin hanya menerima sumber berstatus "verified"
   allow_restricted_license: true
@@ -72,9 +72,14 @@ reconciliation:
   max_prefix_len: 32
   # Tolak rentang IPv4 private/reserved/loopback/multicast dari output GeoIP publik
   exclude_special_use_ipv4: true
+  # IPv6 prefix length limits
+  min_prefix_len_v6: 16
+  max_prefix_len_v6: 128
+  # Tolak rentang IPv6 private/reserved/loopback/multicast dari output GeoIP publik
+  exclude_special_use_ipv6: true
 
 release:
-  ruleset_name: "geoip-jp-ipv4"
+  ruleset_name: "geoip-jp"
   # Format versi sing-box headless rule-set JSON (1 sudah cukup untuk ip_cidr-only)
   singbox_ruleset_version: 1
   # Nama binary sing-box (bisa diisi path lengkap seperti C:/Tools/sing-box/sing-box.exe)

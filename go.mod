@@ -1,4 +1,4 @@
-module geoip-japan-ipv4
+module geoip-japan
 
 go 1.27
 

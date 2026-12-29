@@ -1,0 +1,480 @@
+{
+    "log": {
+        "disabled": false,
+        "level": "info",
+        "timestamp": true
+    },
+    "dns": {
+        "servers": [
+            {
+                "type": "tls",
+                "tag": "dns-remote",
+                "server": "103.2.57.5",
+                "server_port": 853,
+                "detour": "vless-JP",
+                "tls": {
+                    "enabled": true,
+                    "server_name": "public.dns.iij.jp"
+                }
+            }
+        ],
+        "rules": [
+            {
+                "rule_set": [
+                    "geosite-id-xgatsby",
+                    "geosite-id-hiddify"
+                ],
+                "action": "predefined",
+                "rcode": "NXDOMAIN"
+            },
+            {
+                "domain_suffix": [
+                    "shalltry.com",
+                    "palm.tech",
+                    "toolmatrix.plus",
+                    "transsion-os.com",
+                    "boyuanhulian.com",
+                    "palmplaystore.com",
+                    "transsiontools.com",
+                    "hisavana.com"
+                ],
+                "action": "predefined",
+                "rcode": "NXDOMAIN"
+            },
+            {
+                "action": "evaluate",
+                "server": "dns-remote",
+                "remove_client_subnet": true
+            },
+            {
+                "match_response": true,
+                "rule_set": [
+                    "geoip-id-xgatsby",
+                    "geoip-id-xgatsby-2",
+                    "geoip-id-sagernet",
+                    "geoip-id-metacubex",
+                    "geoip-id-hiddify",
+                    "geoip-id-loyalsoldier",
+                    "rs-deny-id-extra"
+                ],
+                "action": "predefined",
+                "rcode": "NXDOMAIN"
+            },
+            {
+                "action": "respond"
+            }
+        ],
+        "final": "dns-remote",
+        "strategy": "prefer_ipv4",
+        "disable_cache": false,
+        "disable_expire": false
+    },
+    "inbounds": [
+        {
+            "type": "tun",
+            "tag": "tun-in",
+            "address": [
+                "172.19.0.1/30",
+                "fdfe:dcba:9876::1/126"
+            ],
+            "mtu": 1380,
+            "auto_route": true,
+            "route_address": [
+                "0.0.0.0/0",
+                "::/0"
+            ],
+            "stack": "gvisor",
+            "endpoint_independent_nat": true,
+            "route_exclude_address": [
+                "52.198.52.157/32"
+            ]
+        }
+    ],
+    "outbounds": [
+        {
+            "type": "vless",
+            "tag": "vless-JP",
+            "server": "52.198.52.157",
+            "server_port": 8443,
+            "uuid": "d053955a-ddd0-436b-bdf2-86d7072cb58f",
+            "flow": "xtls-rprx-vision",
+            "network": "tcp",
+            "tls": {
+                "enabled": true,
+                "server_name": "www.yahoo.co.jp",
+                "utls": {
+                    "enabled": true,
+                    "fingerprint": "chrome"
+                },
+                "reality": {
+                    "enabled": true,
+                    "public_key": "VmInclGcby1Fm-r8cTkr6lhfRBSSrGYUkQrOno8-uTc",
+                    "short_id": "0283c983836959cb"
+                }
+            }
+        }
+    ],
+    "http_clients": [
+        {
+            "tag": "hc-jp",
+            "detour": "vless-JP"
+        }
+    ],
+    "route": {
+        "rule_set": [
+            {
+                "type": "inline",
+                "tag": "rs-deny-bogon-and-ipv6",
+                "rules": [
+                    {
+                        "ip_cidr": [
+                            "0.0.0.0/8",
+                            "10.0.0.0/8",
+                            "100.64.0.0/10",
+                            "127.0.0.0/8",
+                            "169.254.0.0/16",
+                            "172.16.0.0/12",
+                            "192.0.0.0/24",
+                            "192.0.2.0/24",
+                            "192.88.99.0/24",
+                            "192.168.0.0/16",
+                            "198.18.0.0/15",
+                            "198.51.100.0/24",
+                            "203.0.113.0/24",
+                            "224.0.0.0/4",
+                            "240.0.0.0/4"
+                        ]
+                    }
+                ]
+            },
+            {
+                "type": "inline",
+                "tag": "rs-deny-bypass-ports",
+                "rules": [
+                    {
+                        "port": [
+                            853,
+                            5353,
+                            1900,
+                            445
+                        ]
+                    },
+                    {
+                        "port_range": [
+                            "137:139"
+                        ]
+                    }
+                ]
+            },
+            {
+                "type": "inline",
+                "tag": "rs-deny-id-extra",
+                "rules": [
+                    {
+                        "ip_cidr": [
+                            "82.38.107.0/24",
+                            "82.38.108.0/24"
+                        ]
+                    }
+                ]
+            },
+            {
+                "type": "inline",
+                "tag": "rs-jp-extra",
+                "rules": [
+                    {
+                        "ip_cidr": [
+                            "161.202.140.0/24"
+                        ]
+                    }
+                ]
+            },
+            {
+                "type": "inline",
+                "tag": "rs-allow-mlbb",
+                "rules": [
+                    {
+                        "package_name": [
+                            "com.mobile.legends"
+                        ]
+                    },
+                    {
+                        "package_name_regex": [
+                            "^com\\.mobile\\.legends(:.*)?$"
+                        ]
+                    }
+                ]
+            },
+            {
+                "type": "remote",
+                "tag": "geoip-id-xgatsby",
+                "format": "binary",
+                "url": "https://raw.githubusercontent.com/xgatsby/GeoIP-ID-IPv4/main/output/sing-box/geoip-id-ipv4.srs",
+                "update_interval": "24h"
+            },
+            {
+                "type": "remote",
+                "tag": "geoip-id-xgatsby-2",
+                "format": "binary",
+                "url": "https://raw.githubusercontent.com/xgatsby/GeoIP-ID-IPv4/main/output/sing-box/geoip-id.srs",
+                "update_interval": "24h"
+            },
+            {
+                "type": "remote",
+                "tag": "geoip-id-sagernet",
+                "format": "binary",
+                "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-id.srs",
+                "update_interval": "24h"
+            },
+            {
+                "type": "remote",
+                "tag": "geoip-id-metacubex",
+                "format": "binary",
+                "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geoip/id.srs",
+                "update_interval": "24h"
+            },
+            {
+                "type": "remote",
+                "tag": "geoip-id-hiddify",
+                "format": "binary",
+                "url": "https://raw.githubusercontent.com/hiddify/hiddify-geo/rule-set/country/geoip-id.srs",
+                "update_interval": "24h"
+            },
+            {
+                "type": "remote",
+                "tag": "geoip-id-loyalsoldier",
+                "format": "binary",
+                "url": "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/srs/id.srs",
+                "update_interval": "24h"
+            },
+            {
+                "type": "remote",
+                "tag": "geosite-id-xgatsby",
+                "format": "binary",
+                "url": "https://raw.githubusercontent.com/xgatsby/GeoIP-ID-IPv4/main/output/sing-box/geosite-indonesia.srs",
+                "update_interval": "24h"
+            },
+            {
+                "type": "remote",
+                "tag": "geosite-id-hiddify",
+                "format": "binary",
+                "url": "https://raw.githubusercontent.com/hiddify/hiddify-geo/rule-set/country/geosite-id.srs",
+                "update_interval": "24h"
+            },
+            {
+                "type": "remote",
+                "tag": "geoip-jp-xgatsby",
+                "format": "binary",
+                "url": "https://raw.githubusercontent.com/xgatsby/GeoIP-Japan-IPv4/main/output/sing-box/geoip-jp-ipv4.srs",
+                "update_interval": "24h"
+            }
+        ],
+        "rules": [
+            {
+                "inbound": [
+                    "tun-in"
+                ],
+                "port": 53,
+                "action": "hijack-dns"
+            },
+            {
+                "inbound": [
+                    "tun-in"
+                ],
+                "ip_is_private": true,
+                "action": "reject",
+                "method": "drop"
+            },
+            {
+                "inbound": [
+                    "tun-in"
+                ],
+                "rule_set": [
+                    "rs-deny-bogon-and-ipv6"
+                ],
+                "action": "reject",
+                "method": "drop"
+            },
+            {
+                "inbound": [
+                    "tun-in"
+                ],
+                "rule_set": [
+                    "rs-deny-bypass-ports"
+                ],
+                "action": "reject",
+                "method": "drop"
+            },
+            {
+                "inbound": [
+                    "tun-in"
+                ],
+                "rule_set": [
+                    "rs-allow-mlbb"
+                ],
+                "invert": true,
+                "action": "reject",
+                "method": "drop"
+            },
+            {
+                "inbound": [
+                    "tun-in"
+                ],
+                "port": [
+                    80,
+                    443
+                ],
+                "action": "sniff"
+            },
+            {
+                "inbound": [
+                    "tun-in"
+                ],
+                "protocol": "dns",
+                "action": "hijack-dns"
+            },
+            {
+                "inbound": [
+                    "tun-in"
+                ],
+                "rule_set": [
+                    "geosite-id-xgatsby",
+                    "geosite-id-hiddify"
+                ],
+                "action": "reject",
+                "method": "drop"
+            },
+            {
+                "inbound": [
+                    "tun-in"
+                ],
+                "rule_set": [
+                    "geoip-id-xgatsby",
+                    "geoip-id-xgatsby-2",
+                    "geoip-id-sagernet",
+                    "geoip-id-metacubex",
+                    "geoip-id-hiddify",
+                    "geoip-id-loyalsoldier",
+                    "rs-deny-id-extra"
+                ],
+                "action": "reject",
+                "method": "drop"
+            },
+            {
+                "type": "logical",
+                "mode": "and",
+                "rules": [
+                    {
+                        "inbound": [
+                            "tun-in"
+                        ]
+                    },
+                    {
+                        "network": [
+                            "udp"
+                        ]
+                    },
+                    {
+                        "port": [
+                            30190
+                        ]
+                    },
+                    {
+                        "type": "logical",
+                        "mode": "or",
+                        "rules": [
+                            {
+                                "rule_set": [
+                                    "geoip-jp-xgatsby"
+                                ]
+                            },
+                            {
+                                "rule_set": [
+                                    "rs-jp-extra"
+                                ]
+                            }
+                        ],
+                        "invert": true
+                    }
+                ],
+                "action": "reject",
+                "method": "drop"
+            },
+            {
+                "type": "logical",
+                "mode": "and",
+                "rules": [
+                    {
+                        "inbound": [
+                            "tun-in"
+                        ]
+                    },
+                    {
+                        "network": [
+                            "udp"
+                        ]
+                    },
+                    {
+                        "type": "logical",
+                        "mode": "or",
+                        "rules": [
+                            {
+                                "port": [
+                                    6789
+                                ]
+                            },
+                            {
+                                "port_range": [
+                                    "5000:5500",
+                                    "30000:30999"
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "logical",
+                        "mode": "or",
+                        "rules": [
+                            {
+                                "rule_set": [
+                                    "geoip-jp-xgatsby"
+                                ]
+                            },
+                            {
+                                "rule_set": [
+                                    "rs-jp-extra"
+                                ]
+                            }
+                        ],
+                        "invert": true
+                    }
+                ],
+                "action": "reject",
+                "method": "drop"
+            },
+            {
+                "inbound": [
+                    "tun-in"
+                ],
+                "rule_set": [
+                    "rs-allow-mlbb"
+                ],
+                "action": "route",
+                "outbound": "vless-JP"
+            },
+            {
+                "action": "reject",
+                "method": "drop"
+            }
+        ],
+        "final": "vless-JP",
+        "auto_detect_interface": true,
+        "default_domain_resolver": "dns-remote",
+        "default_http_client": "hc-jp"
+    },
+    "experimental": {
+        "cache_file": {
+            "enabled": true
+        }
+    }
+}

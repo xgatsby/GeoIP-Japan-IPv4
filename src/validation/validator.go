@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"geoip-japan-ipv4/src/config"
-	"geoip-japan-ipv4/src/file_detection"
-	"geoip-japan-ipv4/src/ingestion"
-	"geoip-japan-ipv4/src/models"
-	"geoip-japan-ipv4/src/parsers"
+	"geoip-japan/src/config"
+	"geoip-japan/src/file_detection"
+	"geoip-japan/src/ingestion"
+	"geoip-japan/src/models"
+	"geoip-japan/src/parsers"
 )
 
 // ValidateFile mengevaluasi satu file berdasarkan format aktual, struktur data,
@@ -110,10 +110,11 @@ func ValidateFile(path string, src *models.SourceConfig, vcfg *models.Validation
 		return rep, nil
 	}
 
-	// 2. Tolak file yang hanya berisi IPv6 (tidak ada IPv4 sama sekali).
+	// 2. Policy check for IPv6-only files (now optional, can be disabled)
 	if vcfg.Validation.RejectNonIPv4OnlySources && insp.HasIPv6 && !insp.HasIPv4 {
-		rep.Decision = models.DecisionReject
-		rep.Reasons = append(rep.Reasons, "file contains IPv6 data only and no IPv4 records")
+		rep.Decision = models.DecisionReview
+		rep.QuarantineTarget = vcfg.Paths.QuarantineNeedsReview
+		rep.Reasons = append(rep.Reasons, "file contains IPv6 data only; review policy allows dual-stack")
 		return rep, nil
 	}
 
@@ -159,9 +160,9 @@ func ValidateFile(path string, src *models.SourceConfig, vcfg *models.Validation
 
 	// 7. Evaluasi kandidat sumber geolokasi utama / pembanding.
 	if src.Category == models.CategoryGeolocation && (src.Role == models.RolePrimary || src.Role == models.RoleSecondary) {
-		if vcfg.Validation.RequireIPv4ForPrimary && !insp.HasIPv4 {
+		if vcfg.Validation.RequireIPv4ForPrimary && !insp.HasIPv4 && !insp.HasIPv6 {
 			rep.Decision = models.DecisionReject
-			rep.Reasons = append(rep.Reasons, "geolocation candidate lacks IPv4 records")
+			rep.Reasons = append(rep.Reasons, "geolocation candidate lacks both IPv4 and IPv6 records")
 			return rep, nil
 		}
 		if vcfg.Validation.RequireCountryForPrimary && !insp.HasCountryMapping {
@@ -178,7 +179,7 @@ func ValidateFile(path string, src *models.SourceConfig, vcfg *models.Validation
 		}
 
 		rep.Decision = models.DecisionAcceptPrimary
-		rep.Reasons = append(rep.Reasons, fmt.Sprintf("valid IPv4 geolocation dataset with country mapping and %s records (role=%s, license=%s)", vcfg.TargetCountry, src.Role, src.LicenseStatus))
+		rep.Reasons = append(rep.Reasons, fmt.Sprintf("valid IPv4/IPv6 geolocation dataset with country mapping and %s records (role=%s, license=%s)", vcfg.TargetCountry, src.Role, src.LicenseStatus))
 		return rep, nil
 	}
 

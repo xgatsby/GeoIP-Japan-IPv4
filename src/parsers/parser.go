@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/models"
 )
 
 // Parser mendefinisikan kontrak standar untuk membaca dan menginspeksi sumber data.

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/models"
 )
 
 // TextCIDRParser membaca daftar CIDR teks polos (satu CIDR per baris, opsional komentar # atau ;).

@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"geoip-japan-ipv4/src/file_detection"
-	"geoip-japan-ipv4/src/models"
-	"geoip-japan-ipv4/src/normalization"
-	"geoip-japan-ipv4/src/parsers"
+	"geoip-japan/src/file_detection"
+	"geoip-japan/src/models"
+	"geoip-japan/src/normalization"
+	"geoip-japan/src/parsers"
 )
 
 func TestRangeToCIDRConversion(t *testing.T) {

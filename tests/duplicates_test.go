@@ -3,8 +3,8 @@ package tests
 import (
 	"testing"
 
-	"geoip-japan-ipv4/src/models"
-	"geoip-japan-ipv4/src/normalization"
+	"geoip-japan/src/models"
+	"geoip-japan/src/normalization"
 )
 
 func TestDeduplicationAndMerge(t *testing.T) {

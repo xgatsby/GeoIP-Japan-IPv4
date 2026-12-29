@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/models"
 )
 
 func TestMMDBCountryDoesNotFallbackToRegisteredCountry(t *testing.T) {

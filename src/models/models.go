@@ -108,19 +108,19 @@ type ValidationConfig struct {
 }
 
 type PathsConfig struct {
-	InboxDir                        string `yaml:"inbox_dir" json:"inbox_dir"`
-	QuarantineUnknownFormat         string `yaml:"quarantine_unknown_format" json:"quarantine_unknown_format"`
-	QuarantineInsufficientMetadata  string `yaml:"quarantine_insufficient_metadata" json:"quarantine_insufficient_metadata"`
-	QuarantineNeedsReview           string `yaml:"quarantine_needs_review" json:"quarantine_needs_review"`
-	StagingDir                      string `yaml:"staging_dir" json:"staging_dir"`
-	StagingExtractedDir             string `yaml:"staging_extracted_dir" json:"staging_extracted_dir"`
-	NormalizedDir                   string `yaml:"normalized_dir" json:"normalized_dir"`
-	ReconciledDir                   string `yaml:"reconciled_dir" json:"reconciled_dir"`
-	MasterDir                       string `yaml:"master_dir" json:"master_dir"`
-	ReportsDir                      string `yaml:"reports_dir" json:"reports_dir"`
-	SourceAuditDir                  string `yaml:"source_audit_dir" json:"source_audit_dir"`
-	OutputSingBoxDir                string `yaml:"output_singbox_dir" json:"output_singbox_dir"`
-	LogsDir                         string `yaml:"logs_dir" json:"logs_dir"`
+	InboxDir                       string `yaml:"inbox_dir" json:"inbox_dir"`
+	QuarantineUnknownFormat        string `yaml:"quarantine_unknown_format" json:"quarantine_unknown_format"`
+	QuarantineInsufficientMetadata string `yaml:"quarantine_insufficient_metadata" json:"quarantine_insufficient_metadata"`
+	QuarantineNeedsReview          string `yaml:"quarantine_needs_review" json:"quarantine_needs_review"`
+	StagingDir                     string `yaml:"staging_dir" json:"staging_dir"`
+	StagingExtractedDir            string `yaml:"staging_extracted_dir" json:"staging_extracted_dir"`
+	NormalizedDir                  string `yaml:"normalized_dir" json:"normalized_dir"`
+	ReconciledDir                  string `yaml:"reconciled_dir" json:"reconciled_dir"`
+	MasterDir                      string `yaml:"master_dir" json:"master_dir"`
+	ReportsDir                     string `yaml:"reports_dir" json:"reports_dir"`
+	SourceAuditDir                 string `yaml:"source_audit_dir" json:"source_audit_dir"`
+	OutputSingBoxDir               string `yaml:"output_singbox_dir" json:"output_singbox_dir"`
+	LogsDir                        string `yaml:"logs_dir" json:"logs_dir"`
 }
 
 type IntakeConfig struct {
@@ -149,6 +149,9 @@ type ReconciliationPolicy struct {
 	MinPrefixLen          int  `yaml:"min_prefix_len" json:"min_prefix_len"`
 	MaxPrefixLen          int  `yaml:"max_prefix_len" json:"max_prefix_len"`
 	ExcludeSpecialUseIPv4 bool `yaml:"exclude_special_use_ipv4" json:"exclude_special_use_ipv4"`
+	MinPrefixLenV6        int  `yaml:"min_prefix_len_v6" json:"min_prefix_len_v6"`
+	MaxPrefixLenV6        int  `yaml:"max_prefix_len_v6" json:"max_prefix_len_v6"`
+	ExcludeSpecialUseIPv6 bool `yaml:"exclude_special_use_ipv6" json:"exclude_special_use_ipv6"`
 }
 
 type ReleasePolicy struct {
@@ -231,17 +234,17 @@ type ValidationReport struct {
 
 // RawRecord adalah representasi netral hasil parsing sebelum normalisasi CIDR.
 type RawRecord struct {
-	SourceID     string
-	SourceRole   SourceRole
-	Category     SourceCategory
-	Prefix       string // CIDR jika sudah berbentuk CIDR
-	StartIP      string // IP awal (dotted atau integer decimal) bila berbentuk range
-	EndIP        string // IP akhir (dotted atau integer decimal) bila berbentuk range
-	IPCount      uint64 // Jumlah alamat (misalnya format delegated RIR)
-	CountryCode  string
-	ASN          string
-	SourceFile   string
-	DatasetDate  string
+	SourceID    string
+	SourceRole  SourceRole
+	Category    SourceCategory
+	Prefix      string // CIDR jika sudah berbentuk CIDR
+	StartIP     string // IP awal (dotted atau integer decimal) bila berbentuk range
+	EndIP       string // IP akhir (dotted atau integer decimal) bila berbentuk range
+	IPCount     uint64 // Jumlah alamat (misalnya format delegated RIR)
+	CountryCode string
+	ASN         string
+	SourceFile  string
+	DatasetDate string
 }
 
 // NormalizedRecord adalah satu record IPv4 CIDR yang sudah tervalidasi dan kanonik.
@@ -289,6 +292,7 @@ type SourceSummary struct {
 	Decision       Decision   `json:"decision"`
 	TotalParsed    int        `json:"total_parsed"`
 	IPv4Accepted   int        `json:"ipv4_accepted"`
+	IPv6Accepted   int        `json:"ipv6_accepted"`
 	IPv6Filtered   int        `json:"ipv6_filtered"`
 	InvalidSkipped int        `json:"invalid_skipped"`
 	DatasetDate    string     `json:"dataset_date,omitempty"`
@@ -305,7 +309,9 @@ type QualityReport struct {
 	ConflictCount      int              `json:"conflict_count"`
 	ReleasedPrefixes   int              `json:"released_prefixes"`
 	TotalIPv4Addresses uint64           `json:"total_ipv4_addresses"`
+	TotalIPv6Addresses string           `json:"total_ipv6_addresses"`
 	SourceAgreementPct float64          `json:"source_agreement_pct"`
+	IPv4InOutput       int              `json:"ipv4_in_output"`
 	IPv6InOutput       int              `json:"ipv6_in_output"`
 	DuplicatesRemoved  int              `json:"duplicates_removed"`
 	Sources            []SourceSummary  `json:"sources"`
@@ -325,21 +331,24 @@ type SingBoxRule struct {
 
 // ReleaseManifest menyimpan metadata rilis, versi, checksum, dan status kompilasi SRS.
 type ReleaseManifest struct {
-	Name              string            `json:"name"`
-	Version           string            `json:"version"`
-	GeneratedAt       time.Time         `json:"generated_at"`
-	TargetCountry     string            `json:"target_country"`
-	IPVersion         string            `json:"ip_version"`
-	PrefixCount       int               `json:"prefix_count"`
-	TotalIPv4Address  uint64            `json:"total_ipv4_addresses"`
-	JSONFile          string            `json:"json_file"`
-	JSONSHA256        string            `json:"json_sha256"`
-	SRSFile           string            `json:"srs_file,omitempty"`
-	SRSSHA256         string            `json:"srs_sha256,omitempty"`
-	SRSCompileStatus  string            `json:"srs_compile_status"` // compiled, skipped, failed
-	SRSCompileMessage string            `json:"srs_compile_message,omitempty"`
-	SingBoxVersion    string            `json:"sing_box_version,omitempty"`
-	RuleSetVersion    int               `json:"ruleset_version"`
-	SourceChecksums   map[string]string `json:"source_checksums"`
-	PolicySummary     map[string]any    `json:"policy_summary"`
+	Name               string            `json:"name"`
+	Version            string            `json:"version"`
+	GeneratedAt        time.Time         `json:"generated_at"`
+	TargetCountry      string            `json:"target_country"`
+	IPVersion          string            `json:"ip_version"`
+	PrefixCount        int               `json:"prefix_count"`
+	IPv4PrefixCount    int               `json:"ipv4_prefix_count"`
+	IPv6PrefixCount    int               `json:"ipv6_prefix_count"`
+	TotalIPv4Addresses uint64            `json:"total_ipv4_addresses"`
+	TotalIPv6Addresses string            `json:"total_ipv6_addresses"`
+	JSONFile           string            `json:"json_file"`
+	JSONSHA256         string            `json:"json_sha256"`
+	SRSFile            string            `json:"srs_file,omitempty"`
+	SRSSHA256          string            `json:"srs_sha256,omitempty"`
+	SRSCompileStatus   string            `json:"srs_compile_status"` // compiled, skipped, failed
+	SRSCompileMessage  string            `json:"srs_compile_message,omitempty"`
+	SingBoxVersion     string            `json:"sing_box_version,omitempty"`
+	RuleSetVersion     int               `json:"ruleset_version"`
+	SourceChecksums    map[string]string `json:"source_checksums"`
+	PolicySummary      map[string]any    `json:"policy_summary"`
 }

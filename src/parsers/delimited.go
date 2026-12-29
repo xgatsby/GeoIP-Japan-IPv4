@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/models"
 )
 
 // DelimitedParser membaca file CSV dan TSV termasuk:

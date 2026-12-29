@@ -11,7 +11,8 @@ import (
 	"sort"
 	"time"
 
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/models"
+
 	"go4.org/netipx"
 )
 
@@ -23,7 +24,7 @@ type Result struct {
 }
 
 // ValidatePrimaryAvailability memastikan build multi-sumber memiliki minimal satu sumber
-// primary aktif dengan record IPv4 dan target negara (JP) yang valid — mencegah master kosong diam-diam.
+// primary aktif dengan record IPv4/IPv6 dan target negara (JP) yang valid — mencegah master kosong diam-diam.
 func ValidatePrimaryAvailability(sources []models.SourceConfig, records []models.NormalizedRecord, targetCountry string) error {
 	var primaryIDs []string
 	for _, s := range sources {
@@ -35,20 +36,27 @@ func ValidatePrimaryAvailability(sources []models.SourceConfig, records []models
 		return fmt.Errorf("no enabled geolocation source with role 'primary' in config/sources.yaml")
 	}
 
-	var primaryIPv4, primaryTarget int
+	var primaryIPv4, primaryIPv6, primaryTarget int
 	for _, r := range records {
 		if r.Category == models.CategoryGeolocation && r.SourceRole == models.RolePrimary {
-			primaryIPv4++
+			p, err := netip.ParsePrefix(r.Prefix)
+			if err == nil {
+				if p.Addr().Is4() {
+					primaryIPv4++
+				} else if p.Addr().Is6() {
+					primaryIPv6++
+				}
+			}
 			if r.CountryCode == targetCountry {
 				primaryTarget++
 			}
 		}
 	}
-	if primaryIPv4 == 0 {
-		return fmt.Errorf("primary source(s) %v yielded 0 accepted IPv4 records; check files in data/raw/ and data/staging/extracted/", primaryIDs)
+	if primaryIPv4 == 0 && primaryIPv6 == 0 {
+		return fmt.Errorf("primary source(s) %v yielded 0 accepted IPv4/IPv6 records; check files in data/raw/ and data/staging/extracted/", primaryIDs)
 	}
 	if primaryTarget == 0 {
-		return fmt.Errorf("primary source(s) %v yielded %d IPv4 records but 0 records for target_country %q", primaryIDs, primaryIPv4, targetCountry)
+		return fmt.Errorf("primary source(s) %v yielded %d IPv4 + %d IPv6 records but 0 records for target_country %q", primaryIDs, primaryIPv4, primaryIPv6, targetCountry)
 	}
 	return nil
 }
@@ -81,7 +89,7 @@ func Reconcile(
 
 	for _, r := range records {
 		p, err := netip.ParsePrefix(r.Prefix)
-		if err != nil || !p.Addr().Is4() {
+		if err != nil {
 			continue
 		}
 		p = p.Masked()
@@ -247,28 +255,47 @@ func Reconcile(
 		return pi.Bits() < pj.Bits()
 	})
 
-	// Hitung metrik kualitas.
+	// Hitung metrik kualitas untuk IPv4 dan IPv6.
 	var corrCount, singleCount, conflictCount, releasedCount int
-	var totalAddrs uint64
+	var ipv4InOutput, ipv6InOutput int
+	var totalAddrsV4 uint64
 	for _, m := range master {
+		p := netip.MustParsePrefix(m.Prefix)
+		isV6 := p.Addr().Is6()
+
 		switch m.EvidenceStatus {
 		case models.EvidenceCorroborated:
 			corrCount++
 			if vcfg.Reconciliation.IncludeCorroborated {
 				releasedCount++
-				totalAddrs += prefixIPv4Count(netip.MustParsePrefix(m.Prefix))
+				if isV6 {
+					ipv6InOutput++
+				} else {
+					ipv4InOutput++
+					totalAddrsV4 += prefixIPv4Count(p)
+				}
 			}
 		case models.EvidenceSingleSource:
 			singleCount++
 			if vcfg.Reconciliation.IncludeSingleSource {
 				releasedCount++
-				totalAddrs += prefixIPv4Count(netip.MustParsePrefix(m.Prefix))
+				if isV6 {
+					ipv6InOutput++
+				} else {
+					ipv4InOutput++
+					totalAddrsV4 += prefixIPv4Count(p)
+				}
 			}
 		case models.EvidenceConflict:
 			conflictCount++
 			if vcfg.Reconciliation.IncludeConflict {
 				releasedCount++
-				totalAddrs += prefixIPv4Count(netip.MustParsePrefix(m.Prefix))
+				if isV6 {
+					ipv6InOutput++
+				} else {
+					ipv4InOutput++
+					totalAddrsV4 += prefixIPv4Count(p)
+				}
 			}
 		}
 	}
@@ -290,6 +317,11 @@ func Reconcile(
 		sampleConflicts = sampleConflicts[:100]
 	}
 
+	totalAddrsV6 := "0"
+	if ipv6InOutput > 0 {
+		totalAddrsV6 = fmt.Sprintf("%d prefixes", ipv6InOutput)
+	}
+
 	report := models.QualityReport{
 		GeneratedAt:        time.Now().UTC(),
 		ReleaseVersion:     releaseVersion,
@@ -299,9 +331,11 @@ func Reconcile(
 		SingleSourceCount:  singleCount,
 		ConflictCount:      conflictCount,
 		ReleasedPrefixes:   releasedCount,
-		TotalIPv4Addresses: totalAddrs,
+		TotalIPv4Addresses: totalAddrsV4,
+		TotalIPv6Addresses: totalAddrsV6,
 		SourceAgreementPct: agreementPct,
-		IPv6InOutput:       0,
+		IPv4InOutput:       ipv4InOutput,
+		IPv6InOutput:       ipv6InOutput,
 		DuplicatesRemoved:  duplicatesRemoved,
 		Sources:            sources,
 		ConflictsSample:    sampleConflicts,

@@ -9,7 +9,7 @@ import (
 	"os"
 	"strings"
 
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/models"
 )
 
 // JSONParser mendukung:

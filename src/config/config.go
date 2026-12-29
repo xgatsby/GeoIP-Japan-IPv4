@@ -6,7 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"geoip-japan-ipv4/src/models"
+	"geoip-japan/src/models"
+
 	"gopkg.in/yaml.v3"
 )
 
